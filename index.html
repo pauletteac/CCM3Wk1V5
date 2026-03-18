@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCM III: Trauma & Burn Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .medical-gradient {
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+        #certificateCanvas {
+            display: none;
+        }
+    </style>
+</head>
+<body class="medical-gradient min-h-screen font-sans text-slate-800">
+
+    <div id="app" class="max-w-4xl mx-auto px-4 py-8">
+        <!-- Persistent Header -->
+        <header class="mb-8 flex justify-between items-center bg-white p-4 rounded-lg card-shadow">
+            <div>
+                <h1 class="text-xl font-bold text-blue-900 leading-tight">CCM III: Trauma & Burn</h1>
+                <p class="text-xs text-slate-500 uppercase tracking-widest">Clinical Simulation</p>
+            </div>
+            <nav class="flex gap-2">
+                <button onclick="nav('home')" class="px-3 py-1 text-sm bg-slate-100 hover:bg-slate-200 rounded transition-all">Home</button>
+                <button id="backBtn" onclick="nav('back')" class="px-3 py-1 text-sm bg-slate-100 hover:bg-slate-200 rounded transition-all hidden">Back</button>
+            </nav>
+        </header>
+
+        <!-- Screen Container -->
+        <main id="screen-content" class="bg-white rounded-xl card-shadow p-8 min-h-[400px]">
+            <!-- Content injected here -->
+        </main>
+
+        <footer class="mt-6 text-center text-slate-400 text-sm">
+            &copy; University of Lynchburg DMSc Program
+        </footer>
+    </div>
+
+    <!-- Hidden Canvas for Certificate Generation -->
+    <canvas id="certificateCanvas" width="800" height="600"></canvas>
+
+    <script>
+        const state = {
+            currentScreen: 'objectives',
+            history: [],
+            feedback: null,
+            userName: ''
+        };
+
+        const content = {
+            objectives: {
+                title: "Learning Objectives",
+                body: `
+                    <div class="space-y-6">
+                        <p class="text-lg">Welcome to the Trauma & Burn Interactive Case. By the end of this simulation, you will be able to:</p>
+                        <ul class="list-disc pl-8 space-y-4 text-slate-700">
+                            <li><span class="font-bold text-blue-700 underline decoration-blue-200">Analyze</span> clinical findings during the primary and secondary surveys to identify life-threatening injuries.</li>
+                            <li><span class="font-bold text-blue-700 underline decoration-blue-200">Evaluate</span> diagnostic imaging and laboratory data to determine the stability and priority of care.</li>
+                            <li><span class="font-bold text-blue-700 underline decoration-blue-200">Calculate</span> Total Body Surface Area (TBSA) for burns and initiate appropriate fluid resuscitation protocols.</li>
+                        </ul>
+                    </div>
+                `,
+                footer: `<button onclick="nav('part1')" class="w-full mt-8 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-lg transition-all">Begin Simulation</button>`
+            },
+            part1: {
+                title: "Part 1: Initial Arrival",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <h3 class="font-bold text-blue-900 mb-2 underline">Patient Presentation</h3>
+                        <p>A 34-year-old male is brought to the trauma bay after a high-speed motor vehicle collision. He was the unrestrained backseat passenger. EMS reports significant vehicle intrusion and prolonged extrication.</p>
+                        <p class="mt-2">On arrival to the trauma bay, he is somnolent but arousable. He complains of pain “everywhere” and some shortness of breath.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <div class="bg-slate-50 p-3 rounded border border-slate-200">
+                            <h4 class="font-bold text-xs uppercase text-slate-500 mb-2">Initial Trauma Bay Info</h4>
+                            <ul class="text-sm space-y-1">
+                                <li><strong>Airway:</strong> speaking in short phrases</li>
+                                <li><strong>BP:</strong> 132/84 | <strong>HR:</strong> 108</li>
+                                <li><strong>RR:</strong> 24 | <strong>SpO₂:</strong> 95% on 4 L NC</li>
+                                <li><strong>Temp:</strong> 36.4°C</li>
+                            </ul>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded border border-slate-200">
+                            <h4 class="font-bold text-xs uppercase text-slate-500 mb-2">Visible Injuries</h4>
+                            <ul class="text-sm space-y-1 text-red-700">
+                                <li>Abrasions and swelling to the head/face</li>
+                                <li>Bruising across the abdomen</li>
+                                <li>Tenderness/crepitus over right chest wall</li>
+                                <li>Obvious open deformity to left lower leg</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 1: What is the best first step in the management of this patient?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part1', 'Send the patient directly to CT since he is hemodynamically stable')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Send the patient directly to CT since he is hemodynamically stable</button>
+                            <button onclick="checkAnswer('part1', 'Begin the trauma primary survey')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Begin the trauma primary survey</button>
+                            <button onclick="checkAnswer('part1', 'Order trauma labs and wait for results before proceeding')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Order trauma labs and wait for results before proceeding</button>
+                            <button onclick="checkAnswer('part1', 'Perform a complete head-to-toe physical exam immediately')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Perform a complete head-to-toe physical exam immediately</button>
+                        </div>
+                    </div>
+                `
+            },
+            part2: {
+                title: "Part 2: Primary Survey - Airway & Breathing",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <p>During the primary survey, you find the following:</p>
+                        <ul class="list-disc pl-5 mt-2 space-y-1">
+                            <li><strong>Airway:</strong> Intact, speaking in short phrases, no facial trauma blocking the airway.</li>
+                            <li><strong>Breathing:</strong> Tachypneic, breath sounds are decreased on the right side, and there is tenderness/crepitus over the right lateral chest wall.</li>
+                        </ul>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 2: What is the most appropriate next step for the management of the right chest?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part2', 'Immediate needle decompression of the right chest')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Immediate needle decompression of the right chest</button>
+                            <button onclick="checkAnswer('part2', 'Intubate the patient to manage his tachypnea')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Intubate the patient to manage his tachypnea</button>
+                            <button onclick="checkAnswer('part2', 'Obtain a portable chest X-ray in the trauma bay')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Obtain a portable chest X-ray in the trauma bay</button>
+                            <button onclick="checkAnswer('part2', 'Wait for the patient to go to CT to evaluate the lung findings')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Wait for the patient to go to CT to evaluate the lung findings</button>
+                        </div>
+                    </div>
+                `
+            },
+            part3: {
+                title: "Part 3: Circulation",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <p>A portable chest X-ray (CXR) is performed, showing a <strong>small right-sided pneumothorax</strong> and several rib fractures. While reviewing the CXR, the nurse informs you of the following vital sign changes:</p>
+                        <ul class="list-disc pl-5 mt-2 space-y-1">
+                            <li><strong>BP:</strong> 88/54 | <strong>HR:</strong> 124 | <strong>SpO₂:</strong> 92% on 4 L NC</li>
+                        </ul>
+                        <p class="mt-2">On exam, the abdomen is now more tender and distended. You also note the obvious left lower leg open fracture.</p>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 3: What is the priority for the management of the patient’s circulation?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part3', 'Perform a FAST exam to look for intra-abdominal bleeding')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Perform a FAST exam to look for intra-abdominal bleeding</button>
+                            <button onclick="checkAnswer('part3', 'Give 2 liters of normal saline as quickly as possible')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Give 2 liters of normal saline as quickly as possible</button>
+                            <button onclick="checkAnswer('part3', 'Apply a tourniquet to the left lower leg fracture')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Apply a tourniquet to the left lower leg fracture</button>
+                            <button onclick="checkAnswer('part3', 'Initiate a massive transfusion protocol (MTP)')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Initiate a massive transfusion protocol (MTP)</button>
+                        </div>
+                    </div>
+                `
+            },
+            part4: {
+                title: "Part 4: Secondary Survey & Initial Imaging Results",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <p>You perform a FAST exam, which is <strong>negative for free fluid</strong>. Resuscitation improves vitals to BP 104/68 and HR 102. You proceed with secondary survey and imaging.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <div class="bg-slate-50 p-4 rounded border border-slate-200">
+                            <h4 class="font-bold text-blue-900 mb-2">CT Results</h4>
+                            <ul class="text-sm space-y-1">
+                                <li><strong>Head:</strong> Small SAH; no midline shift.</li>
+                                <li><strong>Chest:</strong> Right PTX, pulmonary contusion, rib fractures.</li>
+                                <li><strong>Abdomen:</strong> Small retroperitoneal hematoma.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded border border-slate-200">
+                            <h4 class="font-bold text-blue-900 mb-2">Secondary Survey</h4>
+                            <p class="text-sm">Left lower leg has a 5cm open wound with exposed bone and gross contamination. Pelvis is stable.</p>
+                        </div>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 4: What is the most important next step for the management of the left lower leg?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part4', 'Immediate surgical debridement in the trauma bay')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Immediate surgical debridement in the trauma bay</button>
+                            <button onclick="checkAnswer('part4', 'Administer IV antibiotics and a tetanus booster')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Administer IV antibiotics and a tetanus booster</button>
+                            <button onclick="checkAnswer('part4', 'Apply a tight compression bandage and wait for the orthopedic surgeon')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Apply a tight compression bandage and wait for the orthopedic surgeon</button>
+                            <button onclick="checkAnswer('part4', 'Perform an immediate bedside reduction of the fracture')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Perform an immediate bedside reduction of the fracture</button>
+                        </div>
+                    </div>
+                `
+            },
+            part5: {
+                title: "Part 5: Disability - Neurological Evaluation",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <p>During the "D" portion of the primary survey (Disability), you reassess the patient's neurological status. He is currently somnolent, opening his eyes only to painful stimuli. He is confused but follows simple commands. His pupils are 3mm and equal and reactive to light. He is moving all four extremities.</p>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 5: What is this patient's Glasgow Coma Scale (GCS) score?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part5', 'GCS 9 (E2, V3, M4)')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">GCS 9 (E2, V3, M4)</button>
+                            <button onclick="checkAnswer('part5', 'GCS 12 (E2, V4, M6)')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">GCS 12 (E2, V4, M6)</button>
+                            <button onclick="checkAnswer('part5', 'GCS 13 (E3, V4, M6)')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">GCS 13 (E3, V4, M6)</button>
+                            <button onclick="checkAnswer('part5', 'GCS 15 (E4, V5, M6)')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">GCS 15 (E4, V5, M6)</button>
+                        </div>
+                    </div>
+                `
+            },
+            part6: {
+                title: "Part 6: Exposure & Environment",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <p>The patient is completely undressed for the "E" portion (Exposure). No major injuries are identified on the posterior surface during the log-roll. You notice the patient is starting to shiver and his temperature is now 35.8°C.</p>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 6: Why is it critical to maintain normothermia in this trauma patient?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part6', 'Hypothermia increases the risk of wound infection')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Hypothermia increases the risk of wound infection</button>
+                            <button onclick="checkAnswer('part6', 'Hypothermia contributes to the trauma triad of death (coagulopathy, acidosis, hypothermia)')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Hypothermia contributes to the trauma triad of death (coagulopathy, acidosis, hypothermia)</button>
+                            <button onclick="checkAnswer('part6', 'Hypothermia can cause shivering, which increases oxygen consumption')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Hypothermia can cause shivering, which increases oxygen consumption</button>
+                            <button onclick="checkAnswer('part6', 'Hypothermia can lead to cardiac arrhythmias')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Hypothermia can lead to cardiac arrhythmias</button>
+                        </div>
+                    </div>
+                `
+            },
+            part7: {
+                title: "Part 7: Interpreting Trauma Labs",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <p>Trauma laboratory results are now available:</p>
+                        <ul class="list-disc pl-5 mt-2 space-y-1">
+                            <li><strong>Hemoglobin:</strong> 10.4 g/dL</li>
+                            <li><strong>Lactate:</strong> 4.8 mmol/L</li>
+                            <li><strong>Base Deficit:</strong> -6.0</li>
+                            <li><strong>INR:</strong> 1.4</li>
+                        </ul>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 7: What is the clinical significance of the elevated lactate and base deficit in this patient?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part7', 'They indicate the patient has developed a pulmonary infection')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">They indicate the patient has developed a pulmonary infection</button>
+                            <button onclick="checkAnswer('part7', 'They are markers of inadequate tissue perfusion and occult shock')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">They are markers of inadequate tissue perfusion and occult shock</button>
+                            <button onclick="checkAnswer('part7', 'They suggest the patient is developing renal failure')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">They suggest the patient is developing renal failure</button>
+                            <button onclick="checkAnswer('part7', 'They are normal findings in high-impact trauma')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">They are normal findings in high-impact trauma</button>
+                        </div>
+                    </div>
+                `
+            },
+            part8: {
+                title: "Part 8: Definitive Management",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <p>While in the ICU for observation, the patient's abdominal exam worsens. He is now more distended and has peritoneal signs. A repeat FAST exam is positive for free fluid. CT imaging also shows an increase in the size of the retroperitoneal hematoma and signs concerning for mesenteric injury.</p>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 8: What is the most appropriate next step for this patient?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part8', 'ICU observation with serial CBCs')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">ICU observation with serial CBCs</button>
+                            <button onclick="checkAnswer('part8', 'Interventional radiology for every trauma bleed')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Interventional radiology for every trauma bleed</button>
+                            <button onclick="checkAnswer('part8', 'Operating room for abdominal exploration')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Operating room for abdominal exploration</button>
+                            <button onclick="checkAnswer('part8', 'Recheck a STAT CBC now to help guide decision')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Recheck a STAT CBC now to help guide decision</button>
+                        </div>
+                    </div>
+                `
+            },
+            part9: {
+                title: "Part 9: Burn Assessment - Secondary Survey",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <h3 class="font-bold text-blue-900 mb-2 underline">New Case Information</h3>
+                        <p>Later in the shift, a different patient arrives. A 45-year-old female (80 kg) was rescued from a house fire. During the secondary survey, you identify the following partial and full-thickness burns:</p>
+                        <ul class="list-disc pl-5 mt-2 space-y-1">
+                            <li><strong>Anterior torso:</strong> Burned</li>
+                            <li><strong>Entire right arm:</strong> Burned</li>
+                            <li><strong>Right leg:</strong> Unaffected</li>
+                            <li><strong>Left leg:</strong> Unaffected</li>
+                        </ul>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 9: Using the Rule of Nines, what is the estimated TBSA for this patient?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part9', '18%')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">18%</button>
+                            <button onclick="checkAnswer('part9', '27%')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">27%</button>
+                            <button onclick="checkAnswer('part9', '36%')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">36%</button>
+                            <button onclick="checkAnswer('part9', '45%')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">45%</button>
+                        </div>
+                    </div>
+                `
+            },
+            part10: {
+                title: "Part 10: Burn Resuscitation",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <p>The patient has a 27% TBSA burn and weighs 80 kg. You are calculating the initial fluid resuscitation using the Parkland Formula ($4mL \\times kg \\times \\text{TBSA}$).</p>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 10: What is the correct fluid administration for the first 8 hours?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part10', '4,320 mL')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">4,320 mL</button>
+                            <button onclick="checkAnswer('part10', '8,640 mL')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">8,640 mL</button>
+                            <button onclick="checkAnswer('part10', '2,160 mL')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">2,160 mL</button>
+                            <button onclick="checkAnswer('part10', '5,400 mL')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">5,400 mL</button>
+                        </div>
+                    </div>
+                `
+            },
+            part11: {
+                title: "Part 11: Burn Management - Wound Care",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <p>Fluid resuscitation is underway. You now focus on definitive wound care for the partial and full-thickness burns. You have cleaned and debrided the wounds using 4x4 gauze and a wound cleaner.</p>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 11: Which of the following is the preferred first-line dressing for burn wound management according to current protocols?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part11', 'Wet-to-dry saline dressings')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Wet-to-dry saline dressings</button>
+                            <button onclick="checkAnswer('part11', 'Mepilex Ag (Silver-impregnated foam)')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Mepilex Ag (Silver-impregnated foam)</button>
+                            <button onclick="checkAnswer('part11', 'Simple dry gauze and tape')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Simple dry gauze and tape</button>
+                            <button onclick="checkAnswer('part11', 'Petroleum jelly without a covering')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Petroleum jelly without a covering</button>
+                        </div>
+                    </div>
+                `
+            },
+            part12: {
+                title: "Part 12: Circumferential Burns",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <p>The entire right arm was burned circumferentially. Two hours later, the nurse reports that the patient's right hand is cool to the touch, has a delayed capillary refill (> 4 seconds), and the radial pulse is only detectable by Doppler.</p>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 12: What is the most likely complication, and what is the required immediate intervention?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part12', 'Infection; start broad-spectrum IV antibiotics')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Infection; start broad-spectrum IV antibiotics</button>
+                            <button onclick="checkAnswer('part12', 'Compartment syndrome; perform an emergent escharotomy')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Compartment syndrome; perform an emergent escharotomy</button>
+                            <button onclick="checkAnswer('part12', 'Hypovolemia; increase the Parkland fluid rate by 50%')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Hypovolemia; increase the Parkland fluid rate by 50%</button>
+                            <button onclick="checkAnswer('part12', 'Nerve damage; apply cold compresses and elevate the limb')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Nerve damage; apply cold compresses and elevate the limb</button>
+                        </div>
+                    </div>
+                `
+            },
+            part13: {
+                title: "Part 13: Burn Management - Blisters",
+                body: `
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                        <p>During your assessment of the left shoulder, you note several fluid-filled blisters. One is approximately 2 cm in diameter and is located directly over the acromion process, limiting the patient's range of motion. Several others are tiny, measuring roughly 0.5 cm.</p>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="font-bold text-lg mb-4">Question 13: Based on clinical guidelines, how should these blisters be managed?</h3>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer('part13', 'Aspirate all blisters regardless of size to prevent infection')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Aspirate all blisters regardless of size to prevent infection</button>
+                            <button onclick="checkAnswer('part13', 'Remove the large blister over the joint; leave the small blisters alone')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Remove the large blister over the joint; leave the small blisters alone</button>
+                            <button onclick="checkAnswer('part13', 'Leave all blisters intact to act as a natural biological dressing')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Leave all blisters intact to act as a natural biological dressing</button>
+                            <button onclick="checkAnswer('part13', 'Apply a heat lamp to the area to encourage reabsorption of the fluid')" class="w-full text-left p-4 rounded border border-slate-200 hover:bg-blue-50 hover:border-blue-300 transition-all">Apply a heat lamp to the area to encourage reabsorption of the fluid</button>
+                        </div>
+                    </div>
+                `
+            },
+            final: {
+                title: "Clinical Conclusion",
+                body: `
+                    <div class="text-center py-6">
+                        <div class="bg-red-50 border-l-4 border-red-500 p-6 text-left mb-8">
+                            <h3 class="font-bold text-red-900 text-xl mb-4">Patient Outcome</h3>
+                            <p class="text-lg text-red-800 leading-relaxed">
+                                Patient is transferred to the operating room for emergent abdominal exploration to manage acute life-threatening bleeding.
+                            </p>
+                        </div>
+                        <div class="bg-blue-50 p-6 rounded-lg mb-8">
+                            <h4 class="font-bold text-blue-900 mb-2">Simulation Complete</h4>
+                            <p class="text-slate-600">You have completed all sections of the Trauma and Burn Interactive Case.</p>
+                        </div>
+                        
+                        <div id="cert-area" class="space-y-4">
+                            <p class="text-sm text-slate-500">Enter your name to generate your completion certificate:</p>
+                            <input type="text" id="userNameInput" placeholder="Your Full Name" class="max-w-xs w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none mb-4">
+                            <br>
+                            <button onclick="generateCertificate()" class="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg font-bold shadow-lg transition-all">Download Certificate (PNG)</button>
+                        </div>
+                    </div>
+                `
+            }
+        };
+
+        const logic = {
+            part1: {
+                correct: 'Begin the trauma primary survey',
+                feedback: {
+                    'Send the patient directly to CT since he is hemodynamically stable': "This is a common trap. CT is useful, but only after the primary survey.",
+                    'Begin the trauma primary survey': "Correct! Every trauma patient requires a systematic primary survey (ABCDE) first.",
+                    'Order trauma labs and wait for results before proceeding': "Laboratory results take time and do not address immediate life threats.",
+                    'Perform a complete head-to-toe physical exam immediately': "A complete physical exam is part of the secondary survey."
+                }
+            },
+            part2: {
+                correct: 'Obtain a portable chest X-ray in the trauma bay',
+                feedback: {
+                    'Immediate needle decompression of the right chest': "Incorrect. Hemodynamic stability argues against a tension pneumothorax.",
+                    'Intubate the patient to manage his tachypnea': "Oxygen saturation is currently acceptable.",
+                    'Obtain a portable chest X-ray in the trauma bay': "Correct! A portable CXR is an essential adjunct to evaluate chest trauma bedside.",
+                    'Wait for the patient to go to CT to evaluate the lung findings': "Never delay assessment of potential life threats for a CT scan."
+                }
+            },
+            part3: {
+                correct: 'Perform a FAST exam to look for intra-abdominal bleeding',
+                feedback: {
+                    'Perform a FAST exam to look for intra-abdominal bleeding': "Correct! FAST identifies free fluid in a hypotensive patient.",
+                    'Give 2 liters of normal saline as quickly as possible': "Modern trauma care prefers balanced blood product resuscitation.",
+                    'Apply a tourniquet to the left lower leg fracture': "Tourniquets are for life-threatening external hemorrhage.",
+                    'Initiate a massive transfusion protocol (MTP)': "MTP is likely, but finding the source (FAST) is the primary diagnostic step."
+                }
+            },
+            part4: {
+                correct: 'Administer IV antibiotics and a tetanus booster',
+                feedback: {
+                    'Immediate surgical debridement in the trauma bay': "Surgical debridement is an OR procedure.",
+                    'Administer IV antibiotics and a tetanus booster': "Correct! Infection prevention is critical for open fractures.",
+                    'Apply a tight compression bandage and wait for the orthopedic surgeon': "Tight bandages are for hemorrhage, not standard open fracture care.",
+                    'Perform an immediate bedside reduction of the fracture': "Reduction is secondary to stabilization and infection prophylaxis."
+                }
+            },
+            part5: {
+                correct: 'GCS 12 (E2, V4, M6)',
+                feedback: {
+                    'GCS 9 (E2, V3, M4)': "Incorrect. Patient follows commands (M6) and is confused (V4).",
+                    'GCS 12 (E2, V4, M6)': "Correct! E2 (pain), V4 (confused), M6 (commands).",
+                    'GCS 13 (E3, V4, M6)': "Incorrect. Opening eyes to pain is E2.",
+                    'GCS 15 (E4, V5, M6)': "Incorrect. This is a fully oriented patient."
+                }
+            },
+            part6: {
+                correct: 'Hypothermia contributes to the trauma triad of death (coagulopathy, acidosis, hypothermia)',
+                feedback: {
+                    'Hypothermia increases the risk of wound infection': "True, but not the immediate life-threatening priority.",
+                    'Hypothermia contributes to the trauma triad of death (coagulopathy, acidosis, hypothermia)': "Correct! This triad increases trauma mortality significantly.",
+                    'Hypothermia can cause shivering, which increases oxygen consumption': "True, but secondary to the danger of coagulopathy.",
+                    'Hypothermia can lead to cardiac arrhythmias': "Possible in severe cases, but coagulopathy is the primary trauma concern."
+                }
+            },
+            part7: {
+                correct: 'They are markers of inadequate tissue perfusion and occult shock',
+                feedback: {
+                    'They indicate the patient has developed a pulmonary infection': "Incorrect metabolic markers.",
+                    'They are markers of inadequate tissue perfusion and occult shock': "Correct! These indicate anaerobic metabolism.",
+                    'They suggest the patient is developing renal failure': "Perfusion status is the direct interpretation.",
+                    'They are normal findings in high-impact trauma': "They are signs of physiologic distress."
+                }
+            },
+            part8: {
+                correct: 'Operating room for abdominal exploration',
+                feedback: {
+                    'ICU observation with serial CBCs': "Incorrect. Clinical worsening indicates observation has failed.",
+                    'Interventional radiology for every trauma bleed': "OR is preferred for suspected mesenteric/bowel injury.",
+                    'Operating room for abdominal exploration': "Correct! Emergent surgery is indicated for active bleeding and peritoneal signs.",
+                    'Recheck a STAT CBC now to help guide decision': "Clinical findings drive the decision, not lagging Hgb values."
+                }
+            },
+            part9: {
+                correct: '27%',
+                feedback: {
+                    '18%': "Incorrect. Anterior torso alone is 18%.",
+                    '27%': "Correct! Anterior torso (18%) + Entire right arm (9%) = 27%.",
+                    '36%': "Incorrect. Review the Rule of Nines percentages.",
+                    '45%': "Incorrect. Review the Rule of Nines percentages."
+                }
+            },
+            part10: {
+                correct: '4,320 mL',
+                feedback: {
+                    '4,320 mL': "Correct! Total 24h fluid: $4mL \\times 80kg \\times 27 = 8,640mL$. Give half (4,320 mL) in the first 8 hours.",
+                    '8,640 mL': "Incorrect. This is the total for 24 hours.",
+                    '2,160 mL': "Incorrect. This calculation is too low.",
+                    '5,400 mL': "Incorrect. Recalculate using the Parkland Formula."
+                }
+            },
+            part11: {
+                correct: 'Mepilex Ag (Silver-impregnated foam)',
+                feedback: {
+                    'Wet-to-dry saline dressings': "Incorrect. Wet-to-dry dressings can damage healing tissue and are painful.",
+                    'Mepilex Ag (Silver-impregnated foam)': "Correct! Silver-impregnated dressings are preferred first-line for infection prevention and optimal healing.",
+                    'Simple dry gauze and tape': "Incorrect. Dry gauze adheres to the wound and does not provide an antimicrobial barrier.",
+                    'Petroleum jelly without a covering': "Incorrect. This does not provide a barrier to contamination."
+                }
+            },
+            part12: {
+                correct: 'Compartment syndrome; perform an emergent escharotomy',
+                feedback: {
+                    'Infection; start broad-spectrum IV antibiotics': "Incorrect. These acute neurovascular changes are not consistent with infection.",
+                    'Compartment syndrome; perform an emergent escharotomy': "Correct! Circumferential burns create a non-compliant eschar that can lead to compartment syndrome. Escharotomy is the life- and limb-saving treatment.",
+                    'Hypovolemia; increase the Parkland fluid rate by 50%': "Incorrect. While resuscitation is important, a localized neurovascular deficit requires decompression.",
+                    'Nerve damage; apply cold compresses and elevate the limb': "Incorrect. Elevation is useful, but the primary threat is ischemia from the tightening eschar."
+                }
+            },
+            part13: {
+                correct: 'Remove the large blister over the joint; leave the small blisters alone',
+                feedback: {
+                    'Aspirate all blisters regardless of size to prevent infection': "Incorrect. Small blisters should be left intact to reduce infection risk.",
+                    'Remove the large blister over the joint; leave the small blisters alone': "Correct! Guidelines suggest removing large blisters (>1cm) or those over joints that impact function, while leaving small ones (<1cm) alone.",
+                    'Leave all blisters intact to act as a natural biological dressing': "Incorrect. While true for small blisters, large functional blisters should be addressed.",
+                    'Apply a heat lamp to the area to encourage reabsorption of the fluid': "Incorrect. Heat lamps can cause further thermal injury to burned skin."
+                }
+            }
+        };
+
+        function render() {
+            const screen = content[state.currentScreen];
+            const main = document.getElementById('screen-content');
+            
+            if (state.feedback) {
+                main.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="mb-6 ${state.feedback.isCorrect ? 'text-green-600' : 'text-red-600'}">
+                            <div class="text-5xl mb-4">${state.feedback.isCorrect ? '✓' : '⚠'}</div>
+                            <h2 class="text-2xl font-bold">${state.feedback.isCorrect ? 'Correct!' : 'Incorrect'}</h2>
+                        </div>
+                        <div class="bg-slate-50 p-6 rounded-lg text-left mb-8 border border-slate-200">
+                            <p class="text-slate-700 leading-relaxed">${state.feedback.text}</p>
+                        </div>
+                        ${state.feedback.isCorrect ? 
+                            `<button onclick="nav('next')" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg font-bold transition-all">Next Section</button>` : 
+                            `<button onclick="clearFeedback()" class="bg-slate-800 hover:bg-slate-900 text-white px-8 py-3 rounded-lg font-bold transition-all">Try Again</button>`
+                        }
+                    </div>
+                `;
+            } else {
+                main.innerHTML = `
+                    <h2 class="text-2xl font-bold text-blue-900 mb-6 border-b pb-2">${screen.title}</h2>
+                    <div>${screen.body}</div>
+                    ${screen.footer || ''}
+                `;
+            }
+            document.getElementById('backBtn').classList.toggle('hidden', state.currentScreen === 'objectives');
+        }
+
+        function nav(destination) {
+            state.feedback = null;
+            const flow = ['objectives', 'part1', 'part2', 'part3', 'part4', 'part5', 'part6', 'part7', 'part8', 'part9', 'part10', 'part11', 'part12', 'part13', 'final'];
+            if (destination === 'home') {
+                state.currentScreen = 'objectives';
+                state.history = [];
+            } else if (destination === 'back') {
+                if (state.history.length > 0) {
+                    state.currentScreen = state.history.pop();
+                }
+            } else if (destination === 'next') {
+                const idx = flow.indexOf(state.currentScreen);
+                if (idx < flow.length - 1) {
+                    state.history.push(state.currentScreen);
+                    state.currentScreen = flow[idx + 1];
+                }
+            } else {
+                state.history.push(state.currentScreen);
+                state.currentScreen = destination;
+            }
+            render();
+            window.scrollTo(0,0);
+        }
+
+        function checkAnswer(partId, choiceText) {
+            const partLogic = logic[partId];
+            const isCorrect = choiceText === partLogic.correct;
+            state.feedback = {
+                isCorrect: isCorrect,
+                text: partLogic.feedback[choiceText]
+            };
+            render();
+            window.scrollTo(0,0);
+        }
+
+        function clearFeedback() {
+            state.feedback = null;
+            render();
+        }
+
+        function generateCertificate() {
+            const name = document.getElementById('userNameInput').value.trim() || 'Clinical Student';
+            const canvas = document.getElementById('certificateCanvas');
+            const ctx = canvas.getContext('2d');
+            const date = new Date().toLocaleDateString();
+
+            // Background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Border
+            ctx.strokeStyle = '#1e3a8a';
+            ctx.lineWidth = 20;
+            ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+            
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(35, 35, canvas.width - 70, canvas.height - 70);
+
+            // Text
+            ctx.textAlign = 'center';
+            
+            // Header
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = 'bold 40px serif';
+            ctx.fillText('CERTIFICATE OF COMPLETION', canvas.width / 2, 120);
+
+            ctx.fillStyle = '#475569';
+            ctx.font = 'italic 20px sans-serif';
+            ctx.fillText('This is to certify that', canvas.width / 2, 180);
+
+            // Name
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = 'bold 50px serif';
+            ctx.fillText(name.toUpperCase(), canvas.width / 2, 260);
+
+            // Body
+            ctx.fillStyle = '#475569';
+            ctx.font = '22px sans-serif';
+            ctx.fillText('has successfully completed the interactive case study:', canvas.width / 2, 330);
+            
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = 'bold 28px sans-serif';
+            ctx.fillText('CCM III: Trauma & Burn Management', canvas.width / 2, 380);
+
+            // University Footer
+            ctx.fillStyle = '#64748b';
+            ctx.font = '18px sans-serif';
+            ctx.fillText('University of Lynchburg DMSc Program', canvas.width / 2, 460);
+            
+            ctx.font = 'bold 16px sans-serif';
+            ctx.fillText('Date: ' + date, canvas.width / 2, 500);
+
+            // Watermark/Icon
+            ctx.globalAlpha = 0.1;
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = '150px serif';
+            ctx.fillText('D M S c', canvas.width / 2, 350);
+            ctx.globalAlpha = 1.0;
+
+            // Trigger Download
+            const dataUrl = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `Trauma_Burn_Certificate_${name.replace(/\s+/g, '_')}.png`;
+            link.href = dataUrl;
+            link.click();
+        }
+
+        window.onload = render;
+    </script>
+</body>
+</html>
